@@ -18,7 +18,8 @@ import team.themoment.axia.simulation.economy.CommodityQuote
 import team.themoment.axia.simulation.economy.CommodityShipment
 import team.themoment.axia.theme.DossierColors
 import team.themoment.axia.theme.DossierType
-import team.themoment.axia.ui.dossier.PaperTag
+import team.themoment.axia.ui.dossier.DossierChoice
+import team.themoment.axia.ui.dossier.DossierDisclosure
 import team.themoment.axia.ui.dossier.SectionTitle
 import team.themoment.axia.ui.dossier.StatRow
 import team.themoment.axia.ui.dossier.metricTooltip
@@ -40,7 +41,7 @@ internal fun CommoditySection(
     val balance = quote.countries.getValue(countryId)
     Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
         Commodity.entries.forEach { commodity ->
-            PaperTag(commodity.label, selected = selected == commodity, onClick = { selected = commodity })
+            DossierChoice(commodity.label, selected = selected == commodity, onClick = { selected = commodity })
         }
     }
     StatRow("국제 가격지수 (시작 = 100)", String.format(Locale.KOREA, "%.1f", quote.priceIndex))
@@ -113,8 +114,9 @@ private fun CommodityRoutes(
     }
     SectionTitle("거래 상대 · ${commodity.unit}")
     if (routes.size > ROUTE_PREVIEW) {
-        PaperTag(
-            if (expanded) "상위 ${ROUTE_PREVIEW}건만 보기" else "거래 ${routes.size}건 전체 보기",
+        DossierDisclosure(
+            "전체 거래 ${routes.size}건",
+            expanded,
             onClick = { expanded = !expanded },
         )
     }

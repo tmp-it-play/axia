@@ -19,6 +19,7 @@ import team.themoment.axia.simulation.economy.MonetaryPolicy
 import team.themoment.axia.simulation.nation.NationSnapshot
 import team.themoment.axia.simulation.nation.PolicyItem
 import team.themoment.axia.simulation.politics.PoliticsSnapshot
+import team.themoment.axia.ui.dossier.DossierChoice
 import team.themoment.axia.ui.dossier.PaperTag
 import team.themoment.axia.ui.dossier.SectionTitle
 import team.themoment.axia.ui.dossier.StatRow
@@ -87,7 +88,11 @@ internal fun LegislativeWorkspace(
                     LedgerHeading("조항 선택")
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                         register.forEach { (group, choices) ->
-                            PaperTag(group.label, selected = group == option.item.group, onClick = { desk.editDraft(choices.first().item) })
+                            DossierChoice(
+                                group.label,
+                                selected = group == option.item.group,
+                                onClick = { desk.editDraft(choices.first().item) },
+                            )
                         }
                     }
                     Spacer(Modifier.height(12.dp))

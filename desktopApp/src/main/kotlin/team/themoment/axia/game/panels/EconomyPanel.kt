@@ -1,16 +1,19 @@
 package team.themoment.axia.game.panels
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.style.TextAlign
@@ -37,6 +40,8 @@ import team.themoment.axia.simulation.nation.InstitutionItem
 import team.themoment.axia.simulation.politics.PoliticsSnapshot
 import team.themoment.axia.theme.DossierColors
 import team.themoment.axia.theme.DossierType
+import team.themoment.axia.ui.dossier.DossierChoice
+import team.themoment.axia.ui.dossier.DossierDisclosure
 import team.themoment.axia.ui.dossier.DossierSlider
 import team.themoment.axia.ui.dossier.LineChart
 import team.themoment.axia.ui.dossier.PaperTag
@@ -44,6 +49,7 @@ import team.themoment.axia.ui.dossier.SectionTitle
 import team.themoment.axia.ui.dossier.StatRow
 import team.themoment.axia.ui.dossier.metricTooltip
 import java.time.LocalDate
+import java.util.Locale
 import kotlin.math.ceil
 import kotlin.math.roundToInt
 
@@ -146,7 +152,7 @@ private fun ExternalAccounts(
         Hint("첫 월 결산 후 수출입과 경상수지가 표시됩니다.")
     }
     var showRemittances by remember(countryId) { mutableStateOf(false) }
-    PaperTag(if (showRemittances) "송금 내역 접기" else "송금 내역", onClick = { showRemittances = !showRemittances })
+    DossierDisclosure("송금 내역", showRemittances) { showRemittances = !showRemittances }
     if (showRemittances) {
         for ((label, benchmark) in listOf("연간 수취 기준액" to externalAccount.openingReceived, "연간 지급 기준액" to externalAccount.openingPaid)) {
             StatRow(label, benchmark?.let { "${formatCompactDollars(it.usd.toDouble())} · ${it.year}년" } ?: "—")
@@ -205,7 +211,7 @@ private fun IndustrySection(
     SectionTitle("기업")
     StatRow("생성 기업 · 누적 폐업", "${companies.size}곳 · ${closures}곳")
     var showCompanies by remember { mutableStateOf(false) }
-    if (companies.isNotEmpty()) PaperTag(if (showCompanies) "목록 접기" else "기업 목록", onClick = { showCompanies = !showCompanies })
+    if (companies.isNotEmpty()) DossierDisclosure("기업 목록", showCompanies) { showCompanies = !showCompanies }
     if (showCompanies) {
         companies.forEach { company ->
             StatRow(company.name, company.sector.label)
@@ -269,7 +275,7 @@ private fun InvestmentIncomeDetails(
     settled: Boolean,
 ) {
     var expanded by remember(countryId) { mutableStateOf(false) }
-    PaperTag(if (expanded) "투자소득 내역 접기" else "투자소득 내역", onClick = { expanded = !expanded })
+    DossierDisclosure("투자소득 내역", expanded) { expanded = !expanded }
     if (!expanded) return
     income.opening.netOnly?.let { base ->
         StatRow("투자소득 연간 순수취 기준액", "${formatCompactDollars(base.total.toDouble())} · ${base.year}년")
@@ -407,30 +413,68 @@ private fun GovernorSection(
     onPressure: (BankPressure) -> Unit,
 ) {
     val governor = monetary.governor
-    LedgerHeading(if (monetary.unionBank == null) "중앙은행 총재" else "공동 중앙은행 총재")
-    StatRow(governor.name, "${governor.mandate.label} · 임기 ${governor.termEnds}까지")
-    governor.pressure?.let { StatRow("정부 의견", "${it.label} · ${governor.pressureMonths}개월 남음") }
-    if (monetary.unionBank != null) {
-        Hint("통화동맹의 공동 총재가 회원국 전체의 물가와 경기에 대응합니다.")
+    val domestic = monetary.unionBank == null
+    var choosing by remember(governor.name, governor.termEnds) { mutableStateOf(false) }
+    var nominee by remember(choosing) { mutableStateOf<GovernorMandate?>(null) }
+    LedgerHeading(if (domestic) "중앙은행 총재" else "공동 중앙은행 총재")
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        Column(Modifier.weight(1f)) {
+            Text(governor.name, style = DossierType.title(18.sp), color = DossierColors.ink)
+            Hint("${governor.mandate.label} · ${governor.termEnds.year}년 ${governor.termEnds.monthValue}월 임기 만료")
+        }
+        if (domestic) DossierDisclosure("후임 인선", choosing) { choosing = !choosing }
+    }
+    if (!domestic) {
+        monetary.unionBank?.let { Hint(it) }
         return
     }
-    Hint("새 총재의 정책 우선순위를 선택하세요. 임기는 6년이며 독립 총재를 임기 종료 6개월보다 일찍 교체하면 신뢰도가 하락합니다.")
-    GovernorMandate.entries.forEach { mandate ->
-        PaperTag("${mandate.label} 총재 임명 · ${governor.replacementCost.toInt()}", enabled = capital >= governor.replacementCost, onClick = {
-            onAppoint(mandate)
-        })
+    if (choosing) {
+        SectionTitle("후임 총재 성향")
+        FlowRow(Modifier.selectableGroup(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+            GovernorMandate.entries.forEach { mandate ->
+                val detail =
+                    when (mandate) {
+                        GovernorMandate.PRICE_STABILITY -> "목표 물가와의 차이에 더 민감하게 금리를 조정합니다."
+                        GovernorMandate.BALANCED -> "물가와 경기에 기본 강도로 대응합니다."
+                        GovernorMandate.EMPLOYMENT -> "경기가 잠재 수준에서 벗어날 때 금리를 더 크게 조정합니다."
+                    }
+                DossierChoice(mandate.label, nominee == mandate, detail = detail) { nominee = mandate }
+            }
+        }
+        val detail =
+            buildList {
+                add("새 총재 임기 6년")
+                if (monetary.appointmentCredibilityLoss > 0) add("조기 교체 · ${credibilityLoss(monetary.appointmentCredibilityLoss)}")
+                if (governor.pressure != null) add("전임 총재에게 전달한 금리 요구 종료")
+            }.joinToString("\n")
+        PoliticalOrder("총재 임명", governor.replacementCost, capital, detail, blocked = if (nominee == null) "후임 총재의 성향을 선택하세요." else null) {
+            nominee?.let(onAppoint)
+            choosing = false
+        }
     }
-    if (monetary.framework != MonetaryFramework.CURRENCY_PEG) {
-        Hint("정부 의견은 세 차례의 월간 금리 결정에 영향을 주며 중앙은행 신뢰도가 낮아집니다. 독립 총재는 요구를 일부만 반영합니다.")
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
-            BankPressure.entries.forEach { direction ->
-                PaperTag(
-                    "${direction.label} · ${governor.pressureCost.toInt()}",
-                    enabled =
-                        governor.pressure == null && monetary.directiveMonths == 0 && capital >= governor.pressureCost,
-                    onClick = { onPressure(direction) },
-                )
+    if (monetary.framework == MonetaryFramework.CURRENCY_PEG) return
+    SectionTitle("금리 건의")
+    val pending = governor.pressure
+    if (pending != null) {
+        StatRow(pending.label, "금리 결정 ${governor.pressureMonths}회 남음")
+        return
+    }
+    if (monetary.directiveMonths > 0) {
+        StatRow("정부 지시 금리 적용 중", "${monetary.directiveMonths}개월 남음")
+        return
+    }
+    val duration = if (monetary.independent) "다음 금리 결정 3회에 일부 반영" else "다음 금리 결정 3회에 반영"
+    val detail = "$duration\n${credibilityLoss(monetary.pressureCredibilityLoss)}"
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        BankPressure.entries.forEach { direction ->
+            Column(Modifier.weight(1f)) {
+                PoliticalOrder(direction.label, governor.pressureCost, capital, detail) { onPressure(direction) }
             }
         }
     }
+}
+
+private fun credibilityLoss(loss: Double): String {
+    val points = "%.1f".format(Locale.KOREA, 100 * loss).removeSuffix(".0")
+    return if (points == "0") "통화 신뢰도 변동 없음" else "통화 신뢰도 −${points}점"
 }

@@ -41,6 +41,7 @@ import team.themoment.axia.simulation.politics.PoliticsSnapshot
 import team.themoment.axia.simulation.society.Identity
 import team.themoment.axia.theme.DossierColors
 import team.themoment.axia.theme.DossierType
+import team.themoment.axia.ui.dossier.DossierChoice
 import team.themoment.axia.ui.dossier.DossierSlider
 import team.themoment.axia.ui.dossier.PaperTag
 import team.themoment.axia.ui.dossier.SectionTitle
@@ -104,8 +105,8 @@ internal fun PolicyEditor(
     if (item is InstitutionItem || (item is CountryPolicyItem && item.binary)) {
         val (low, high) = requireNotNull(ends)
         FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            PaperTag(low, selected = value < 0.5, onClick = { onEdit(item, 0.0) })
-            PaperTag(high, selected = value >= 0.5, onClick = { onEdit(item, 1.0) })
+            DossierChoice(low, selected = value < 0.5, onClick = { onEdit(item, 0.0) })
+            DossierChoice(high, selected = value >= 0.5, onClick = { onEdit(item, 1.0) })
         }
     } else {
         DossierSlider(

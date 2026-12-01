@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
@@ -21,14 +22,18 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.input.pointer.PointerIcon
 import androidx.compose.ui.input.pointer.pointerHoverIcon
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -220,6 +225,64 @@ fun DossierSlider(
     }
 }
 
+@Composable
+internal fun DossierChoice(
+    text: String,
+    selected: Boolean,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+    detail: String? = null,
+    onClick: () -> Unit,
+) {
+    val ink = if (selected) DossierColors.blueInk else DossierColors.inkMuted
+    Text(
+        text,
+        modifier
+            .background(if (selected) DossierColors.paperShade else Color.Transparent)
+            .drawBehind {
+                if (selected) {
+                    val stroke = 2.dp.toPx()
+                    val y = size.height - stroke / 2
+                    drawLine(ink, Offset(0f, y), Offset(size.width, y), stroke)
+                }
+            }.then(if (detail != null) Modifier.controlTooltip(text, detail).semantics { stateDescription = detail } else Modifier)
+            .then(if (enabled) Modifier.pointerHoverIcon(PointerIcon.Hand) else Modifier)
+            .selectable(selected = selected, enabled = enabled, role = Role.RadioButton, onClick = onClick)
+            .padding(horizontal = 8.dp, vertical = 5.dp),
+        style = DossierType.number(13.sp, if (selected) FontWeight.Bold else FontWeight.Medium),
+        color = if (enabled) ink else ink.copy(alpha = 0.65f),
+    )
+}
+
+@Composable
+internal fun DossierDisclosure(
+    label: String,
+    expanded: Boolean,
+    onClick: () -> Unit,
+) {
+    Row(
+        Modifier
+            .pointerHoverIcon(PointerIcon.Hand)
+            .semantics { stateDescription = if (expanded) "펼쳐짐" else "접힘" }
+            .clickable(role = Role.Button, onClick = onClick)
+            .padding(horizontal = 3.dp, vertical = 5.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(5.dp),
+    ) {
+        Canvas(Modifier.width(7.dp).height(7.dp).rotate(if (expanded) 90f else 0f)) {
+            val path =
+                Path().apply {
+                    moveTo(0f, 0f)
+                    lineTo(size.width, size.height / 2)
+                    lineTo(0f, size.height)
+                    close()
+                }
+            drawPath(path, DossierColors.blueInk)
+        }
+        Text(label, style = DossierType.title(13.sp), color = DossierColors.blueInk)
+    }
+}
+
 /** 어두운 띠 위의 종이 꼬리표. 지표 요약이나 버튼에 쓴다. */
 @Composable
 fun PaperTag(
@@ -235,11 +298,14 @@ fun PaperTag(
             selected -> DossierColors.folder
             else -> DossierColors.paper
         }
+    val edge = if (enabled) DossierColors.folderEdge else DossierColors.paperLine
+    val shape = RoundedCornerShape(2.dp)
     Box(
         modifier =
             modifier
-                .clip(RoundedCornerShape(3.dp))
+                .clip(shape)
                 .background(background)
+                .then(if (onClick != null) Modifier.border(1.dp, edge, shape) else Modifier)
                 .then(if (onClick != null && enabled) Modifier.pointerHoverIcon(PointerIcon.Hand) else Modifier)
                 .then(if (onClick != null) Modifier.clickable(enabled = enabled, role = Role.Button, onClick = onClick) else Modifier)
                 .padding(horizontal = 10.dp, vertical = 5.dp),

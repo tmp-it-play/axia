@@ -41,6 +41,8 @@ import team.themoment.axia.simulation.politics.SeatProjection
 import team.themoment.axia.simulation.text.josa
 import team.themoment.axia.theme.DossierColors
 import team.themoment.axia.theme.DossierType
+import team.themoment.axia.ui.dossier.DossierChoice
+import team.themoment.axia.ui.dossier.DossierDisclosure
 import team.themoment.axia.ui.dossier.PaperTag
 import team.themoment.axia.ui.dossier.SectionTitle
 import team.themoment.axia.ui.dossier.Stamp
@@ -176,12 +178,12 @@ private fun ElectionPage(
                     var choosing by remember { mutableStateOf(false) }
                     SectionTitle("다음 총선 연정 교섭")
                     StatRow("우선 교섭 상대", politics.coalitionPreference?.partner ?: "자동 협상")
-                    PaperTag(if (choosing) "목록 접기" else "우선 상대 선택", onClick = { choosing = !choosing })
+                    DossierDisclosure("우선 상대 선택", choosing) { choosing = !choosing }
                     if (choosing) {
                         Hint("현 정부가 선거 뒤 연정을 구성하면 선택한 정당에 먼저 제안합니다. 이념 차이가 크면 협상이 결렬될 수 있습니다.")
-                        PaperTag("자동 협상", selected = politics.coalitionPreference == null, onClick = { onCoalitionPartner(null) })
+                        DossierChoice("자동 협상", selected = politics.coalitionPreference == null, onClick = { onCoalitionPartner(null) })
                         eligible.forEach { party ->
-                            PaperTag(
+                            DossierChoice(
                                 party.name,
                                 selected = politics.coalitionPreference?.partner == party.name,
                                 onClick = { onCoalitionPartner(party.name) },
@@ -241,8 +243,8 @@ internal fun BillsPage(
                         PaperTag("철회하고 수정", onClick = onRevise)
                     }
                     if (!showLast && bill.stage == BillStage.SIGNATURE) {
-                        PaperTag("공포", selected = !bill.vetoRequested, onClick = { onOppositionVeto(false) })
-                        PaperTag("재의 요구", selected = bill.vetoRequested, onClick = { onOppositionVeto(true) })
+                        DossierChoice("공포", selected = !bill.vetoRequested, onClick = { onOppositionVeto(false) })
+                        DossierChoice("재의 요구", selected = bill.vetoRequested, onClick = { onOppositionVeto(true) })
                     }
                 } else if (politics.draft.isNotEmpty()) {
                     ClauseTable(politics.draft.values, null)
@@ -295,7 +297,7 @@ private fun ConstitutionSection(
         constitution.lastUpperRenewal?.let { StatRow("최근 상원 갱신", "${it.date} · ${it.method} · ${it.renewed}석") }
         if (house.groups.isNotEmpty()) {
             var expanded by remember(house.name) { mutableStateOf(false) }
-            PaperTag(if (expanded) "상원 구성 접기" else "상원 교섭단체 보기", onClick = { expanded = !expanded })
+            DossierDisclosure("상원 교섭단체", expanded) { expanded = !expanded }
             if (expanded) {
                 StatRow("재적 / 정원", "${house.filledSeats} / ${house.seats}석 · 표결권 ${house.votingSeats}명")
                 house.groups.forEach { group -> StatRow(group.name, "${group.seats}석 · ${group.role.label}") }
@@ -324,7 +326,7 @@ private fun ConstitutionSection(
             StatRow("최근 간선 ${ballot.round}차", "${ballot.date} · ${ballot.required?.let { "가결 ${it}표" } ?: "최다 득표"}")
             StatRow("선거인단", "${ballot.college.sumOf { it.voters }}명 · 총 ${ballot.college.sumOf { it.votes }}표")
             var collegeOpen by remember(ballot.date) { mutableStateOf(false) }
-            PaperTag(if (collegeOpen) "선거인단 구성 접기" else "선거인단 구성 보기", onClick = { collegeOpen = !collegeOpen })
+            DossierDisclosure("선거인단 구성", collegeOpen) { collegeOpen = !collegeOpen }
             if (collegeOpen) ballot.college.forEach { StatRow(it.name, "${it.voters}명 · ${it.votes}표") }
             ballot.votes.entries
                 .sortedByDescending { it.value }
@@ -415,7 +417,7 @@ private fun ChamberComposition(
         "${chamber.votingSeats}표 · ${chamber.required}표",
         tooltip = "앞은 표결에 참여할 수 있는 의석 수, 뒤는 법안 통과에 필요한 찬성표 수입니다.",
     )
-    PaperTag(if (expanded) "정당별 의석 접기" else "정당별 의석 보기", onClick = { expanded = !expanded })
+    DossierDisclosure("정당별 의석", expanded) { expanded = !expanded }
     if (expanded) {
         chamber.groups.forEach { party ->
             val excluded = if (party.nonVoting > 0) " · 불참 ${party.nonVoting}" else ""
@@ -444,16 +446,20 @@ private fun Negotiation(
     vote.rows.firstOrNull { it.party.name == vote.negotiatingWith }?.let {
         StatRow("협의 예상 효과", "찬성 +${it.gainedByNegotiation}표 · 심의 +14일")
     }
-    PaperTag(if (expanded) "목록 접기" else "협의 상대 선택", onClick = { expanded = !expanded })
+    DossierDisclosure("협의 상대 선택", expanded) { expanded = !expanded }
     if (expanded) {
         Text(
             "한 정당과 협의하면 첫 표결이 14일 늦어집니다. 항목을 선택하면 예상 표수가 바뀝니다.",
             style = DossierType.number(12.sp),
             color = DossierColors.inkMuted,
         )
-        PaperTag("협의 없이 발의 준비", selected = vote.negotiatingWith == null, onClick = { onSelect(null) })
+        DossierChoice("협의 없이 발의 준비", selected = vote.negotiatingWith == null, onClick = { onSelect(null) })
         eligible.forEach { (party, _) ->
-            PaperTag("${party.name} · ${party.seats}석", selected = party.name == vote.negotiatingWith, onClick = { onSelect(party.name) })
+            DossierChoice(
+                "${party.name} · ${party.seats}석",
+                selected = party.name == vote.negotiatingWith,
+                onClick = { onSelect(party.name) },
+            )
         }
     }
 }
@@ -500,7 +506,7 @@ private fun BillAssessment(
     ChecksSection(support.checks, decided)
     if (support.upperVotes.isNotEmpty()) {
         var showUpper by remember { mutableStateOf(false) }
-        PaperTag(if (showUpper) "상원 표결 접기" else "상원 교섭단체별 표결", onClick = { showUpper = !showUpper })
+        DossierDisclosure("상원 교섭단체별 표결", showUpper) { showUpper = !showUpper }
         if (showUpper) support.upperVotes.forEach { row -> StatRow(row.group, "찬성 ${row.yes} · 반대 ${row.no}") }
     }
     val vote = support.rollCall
@@ -510,7 +516,7 @@ private fun BillAssessment(
         StatRow("반대", "${vote.no}표")
         if (!decided && !vote.passes) StatRow("가결까지 부족한 표", "${vote.required - vote.yes}표")
         var expanded by remember { mutableStateOf(false) }
-        PaperTag(if (expanded) "정당별 표결 접기" else "정당별 표결 보기", onClick = { expanded = !expanded })
+        DossierDisclosure("정당별 표결", expanded) { expanded = !expanded }
         if (expanded) {
             vote.rows.forEach { row ->
                 StatRow(row.party.name, "찬성 ${row.yes} · 반대 ${row.no}")
@@ -531,7 +537,7 @@ private fun BillAssessment(
     if (support.institutionalResistance > 0.0) StatRow("제도 변경 저항 (견제 장치)", formatPoints(0.0 - support.institutionalResistance))
     if (vote == null) StatRow("합계 · 50점 이상 통과", billScore(support.score))
     var groupDetails by remember { mutableStateOf(false) }
-    PaperTag(if (groupDetails) "집단별 지지 접기" else "집단별 지지 보기", onClick = { groupDetails = !groupDetails })
+    DossierDisclosure("집단별 지지", groupDetails) { groupDetails = !groupDetails }
     if (groupDetails) {
         support.groupScores.forEach { (group, score) -> SatisfactionRow(group.label, score, billSupport = true) }
         SectionTitle("성향별 지지")
@@ -610,14 +616,14 @@ private fun ElectionSection(
         StatRow("등록 마감", options.deadline.toString())
         StatRow(options.lead, options.choice?.ifEmpty { "독자 등록" } ?: "자동 공천")
         var choosing by remember(options.deadline) { mutableStateOf(false) }
-        PaperTag(if (choosing) "선택 접기" else "명부 등록 방식 선택", onClick = { choosing = !choosing })
+        DossierDisclosure("명부 등록 방식 선택", choosing) { choosing = !choosing }
         if (choosing) {
             Hint("등록 마감일에 명부를 확정합니다. 그 전까지 공천 방식을 바꿀 수 있습니다.")
-            PaperTag("자동 공천", selected = options.choice == null, onClick = { onChooseElectionList(null) })
-            PaperTag("독자 등록", selected = options.choice == "", onClick = { onChooseElectionList("") })
+            DossierChoice("자동 공천", selected = options.choice == null, onClick = { onChooseElectionList(null) })
+            DossierChoice("독자 등록", selected = options.choice == "", onClick = { onChooseElectionList("") })
             options.partners.forEach { partner ->
                 val label = if (politics.profile.id == "KOR") "비례 위성정당 공천" else "${partner.josa("과", "와")} 공동 등록"
-                PaperTag(label, selected = options.choice == partner, onClick = { onChooseElectionList(partner) })
+                DossierChoice(label, selected = options.choice == partner, onClick = { onChooseElectionList(partner) })
             }
         }
     }
@@ -627,7 +633,7 @@ private fun ElectionSection(
         StatRow("총선 1차 확정 ${runoff.settled}석", "${runoff.contested}개 선거구 · ${runoff.nextRound} 결선")
         if (runoff.listSeats.isNotEmpty()) {
             var show by remember(runoff.firstRound) { mutableStateOf(false) }
-            PaperTag("1차 명부·지역구 개표", selected = show, onClick = { show = !show })
+            DossierDisclosure("1차 명부·지역구 개표", show) { show = !show }
             if (show) {
                 runoff.listSeats.filterValues { it > 0 }.forEach { (party, seats) -> StatRow(party, "전국 명부 ${seats}석") }
                 runoff.districtBallots.forEach { (district, parties) ->
@@ -748,7 +754,7 @@ private fun RegisteredLists(
 ) {
     var expanded by remember(registration.election) { mutableStateOf(false) }
     StatRow("총선 명부 등록", "${registration.filed} · ${registration.lists.size}건")
-    PaperTag(if (expanded) "등록 명부 접기" else "등록 명부 보기", selected = expanded, onClick = { expanded = !expanded })
+    DossierDisclosure("등록 명부", expanded) { expanded = !expanded }
     if (expanded) {
         registration.lists.forEach { slate ->
             val parties =
@@ -778,7 +784,7 @@ private fun Projection(
         StatRow(row.name, "득표 ${formatPercent(row.voteShare)} · $seats")
     }
     if (ranked.size > PROJECTION_PREVIEW) {
-        PaperTag(if (expanded) "접기" else "전체 정당 보기", onClick = { expanded = !expanded })
+        DossierDisclosure("전체 정당", expanded) { expanded = !expanded }
     }
 }
 
@@ -818,7 +824,7 @@ private fun LastElection(
             count.stateDelegations.forEach { (id, votes) -> StatRow("하원 · ${names.getValue(id)}", "$votes / 50개 주") }
             count.qualifyingProvinces?.let { StatRow("최다득표 후보가 20% 이상 득표한 주", "$it / 38개 주") }
             var showAreas by remember(result) { mutableStateOf(false) }
-            PaperTag("지역별 대통령 득표", selected = showAreas, onClick = { showAreas = !showAreas })
+            DossierDisclosure("지역별 대통령 득표", showAreas) { showAreas = !showAreas }
             if (showAreas) {
                 count.areas.forEach { area ->
                     StatRow(
@@ -834,7 +840,7 @@ private fun LastElection(
     }
     if (result.senate.isNotEmpty()) {
         var showSenate by remember(result) { mutableStateOf(false) }
-        PaperTag("연방 상원 선거 결과", selected = showSenate, onClick = { showSenate = !showSenate })
+        DossierDisclosure("연방 상원 선거 결과", showSenate) { showSenate = !showSenate }
         if (showSenate) {
             result.senate.forEach { race ->
                 StatRow("${race.state} · ${race.cohort}군${if (race.special) " 보궐" else ""}", "${race.winner} · ${race.seating} 취임")
@@ -856,12 +862,12 @@ private fun LastElection(
         )
         if (filing.affiliations.isNotEmpty()) {
             var showFilings by remember(filing.deadline) { mutableStateOf(false) }
-            PaperTag("무소속 입당 ${filing.affiliations.size}건", selected = showFilings, onClick = { showFilings = !showFilings })
+            DossierDisclosure("무소속 입당 ${filing.affiliations.size}건", showFilings) { showFilings = !showFilings }
             if (showFilings) filing.affiliations.forEach { StatRow(it.district, "${it.filed} · ${it.party}") }
         }
         if (filing.complete) {
             var showSeats by remember(filing.deadline) { mutableStateOf(false) }
-            PaperTag("입당·유보석 반영 의석", selected = showSeats, onClick = { showSeats = !showSeats })
+            DossierDisclosure("입당·유보석 반영 의석", showSeats) { showSeats = !showSeats }
             if (showSeats) {
                 filing.allocation.sortedByDescending { it.total }.forEach {
                     StatRow(it.name, "지역구 ${it.won}→${it.direct} · 여성 ${it.women} · 비무슬림 ${it.nonMuslim} · 총 ${it.total}석")
@@ -875,7 +881,7 @@ private fun LastElection(
     }
     if (result.listVoteShares.isNotEmpty()) {
         var showVotes by remember(result) { mutableStateOf(false) }
-        PaperTag("비례대표 정당 득표율", selected = showVotes, onClick = { showVotes = !showVotes })
+        DossierDisclosure("비례대표 정당 득표율", showVotes) { showVotes = !showVotes }
         if (showVotes) {
             result.listVoteShares.entries.sortedByDescending { it.value }.forEach { (name, share) ->
                 StatRow(name, formatPercent(share))
@@ -884,7 +890,7 @@ private fun LastElection(
     }
     if (result.listSeats.isNotEmpty()) {
         var showLists by remember(result) { mutableStateOf(false) }
-        PaperTag("명부·임명 의석", selected = showLists, onClick = { showLists = !showLists })
+        DossierDisclosure("명부·임명 의석", showLists) { showLists = !showLists }
         if (showLists) {
             result.listSeats.forEach { (area, counts) ->
                 StatRow(
@@ -900,7 +906,7 @@ private fun LastElection(
     }
     if (result.districts.isNotEmpty()) {
         var showDistricts by remember(result) { mutableStateOf(false) }
-        PaperTag("지역구별 당선 결과", selected = showDistricts, onClick = { showDistricts = !showDistricts })
+        DossierDisclosure("지역구별 당선 결과", showDistricts) { showDistricts = !showDistricts }
         if (showDistricts) {
             result.districts.forEach { region ->
                 val counts =
@@ -912,7 +918,7 @@ private fun LastElection(
                 StatRow(region.regionName, counts.joinToString(" · ") { "${it.key} ${it.value}석" })
                 if (region.constituencies.isNotEmpty() || region.uncovered.isNotEmpty()) {
                     var showConstituencies by remember(result, region.regionId) { mutableStateOf(false) }
-                    PaperTag(if (showConstituencies) "선거구 접기" else "${region.regionName} 선거구 보기", onClick = {
+                    DossierDisclosure("${region.regionName} 선거구", showConstituencies, onClick = {
                         showConstituencies =
                             !showConstituencies
                     })
@@ -934,7 +940,7 @@ private fun LastElection(
             StatRow(row.name, "$label ${formatPercent(row.voteShare)} · $seats")
         }
         if (ranked.size > PROJECTION_PREVIEW) {
-            PaperTag(if (expanded) "접기" else "전체 결과 보기", onClick = { expanded = !expanded })
+            DossierDisclosure("전체 결과", expanded) { expanded = !expanded }
         }
     }
 }

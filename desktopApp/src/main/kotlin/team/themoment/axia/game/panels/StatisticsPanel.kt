@@ -44,6 +44,7 @@ import team.themoment.axia.theme.DossierColors
 import team.themoment.axia.theme.DossierType
 import team.themoment.axia.ui.dossier.AlignmentChart
 import team.themoment.axia.ui.dossier.AlignmentTrend
+import team.themoment.axia.ui.dossier.DossierChoice
 import team.themoment.axia.ui.dossier.DossierIndex
 import team.themoment.axia.ui.dossier.LineChart
 import team.themoment.axia.ui.dossier.PaperTag
@@ -147,7 +148,7 @@ fun StatisticsPanel(
                 if (compact) {
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
                         groups.values.flatten().forEach { spec ->
-                            PaperTag(spec.title, selected = spec == active, onClick = { selected = spec.title })
+                            DossierChoice(spec.title, selected = spec == active, onClick = { selected = spec.title })
                         }
                     }
                 } else {
@@ -200,9 +201,8 @@ private fun HistoryDetail(
         val ranges = if (statistics) HistoryRange.entries else listOf(HistoryRange.YEAR, HistoryRange.ALL)
         Row(Modifier.selectableGroup().padding(vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             ranges.forEach { option ->
-                PaperTag(
+                DossierChoice(
                     option.label,
-                    modifier = Modifier.semantics { selected = range == option },
                     selected = range == option,
                     onClick = { range = option },
                 )

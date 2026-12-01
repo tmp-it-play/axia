@@ -36,7 +36,7 @@ import team.themoment.axia.theme.DossierColors
 import team.themoment.axia.theme.DossierType
 import team.themoment.axia.ui.dossier.Contribution
 import team.themoment.axia.ui.dossier.ContributionBars
-import team.themoment.axia.ui.dossier.PaperTag
+import team.themoment.axia.ui.dossier.DossierDisclosure
 import team.themoment.axia.ui.dossier.SectionTitle
 import team.themoment.axia.ui.dossier.StatRow
 import team.themoment.axia.ui.dossier.metricTooltip
@@ -141,7 +141,7 @@ private fun IndicatorRow(
 @Composable
 private fun RateContributions(indicators: EconomyIndicators) {
     var expanded by remember { mutableStateOf(false) }
-    PaperTag("물가·실업률 변동 요인", selected = expanded, onClick = { expanded = !expanded })
+    DossierDisclosure("물가·실업률 변동 요인", expanded) { expanded = !expanded }
     if (!expanded) return
     val inflation = indicators.inflationContributions
     val unemployment = indicators.unemploymentContributions

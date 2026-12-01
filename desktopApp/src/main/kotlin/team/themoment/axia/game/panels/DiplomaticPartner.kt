@@ -7,7 +7,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -25,11 +24,10 @@ import team.themoment.axia.simulation.diplomacy.DiplomaticDispatch
 import team.themoment.axia.simulation.diplomacy.DiplomaticOutcome
 import team.themoment.axia.theme.DossierColors
 import team.themoment.axia.theme.DossierType
-import team.themoment.axia.ui.dossier.PaperTag
+import team.themoment.axia.ui.dossier.DossierChoice
 import team.themoment.axia.ui.dossier.SectionTitle
 import team.themoment.axia.ui.dossier.StatRow
 import team.themoment.axia.ui.dossier.metricTooltip
-import kotlin.math.ceil
 import kotlin.math.roundToInt
 
 private enum class ActionGroup(
@@ -106,37 +104,22 @@ internal fun DiplomaticPartner(
         Text("${it.action.label} · $result", style = DossierType.title(13.sp), color = ink)
     }
     SectionTitle("외교 행동")
-    StatRow("정치 자본", "${politicalCapital.toInt()} / 100")
     Row(Modifier.padding(vertical = 4.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
         ActionGroup.entries.forEach { choice ->
-            PaperTag(choice.label, selected = group == choice, onClick = { group = choice })
+            DossierChoice(choice.label, selected = group == choice, onClick = { group = choice })
         }
     }
     DiplomaticAction.entries.filter { it.group == group }.forEach { action ->
-        val blocked =
-            when {
-                action !in partner.available -> unavailableReason(action, partner)
-                politicalCapital < action.cost -> "정치 자본 ${ceil(action.cost - politicalCapital).toInt()}점 부족"
-                else -> null
-            }
-        Column(Modifier.fillMaxWidth().padding(vertical = 5.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Row(
-                Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween,
+        val blocked = if (action in partner.available) null else unavailableReason(action, partner)
+        val detail =
+            if (action == DiplomaticAction.TRADE_AGREEMENT || action == DiplomaticAction.ALLIANCE ||
+                action == DiplomaticAction.TRANSIT_TREATY
             ) {
-                PaperTag(action.label, enabled = blocked == null, onClick = { onAction(partner.countryId, action) })
-                Text(
-                    "비용 ${action.cost.toInt()}점",
-                    modifier = Modifier.metricTooltip("${action.label} · 정치 자본", "외교 행동에 드는 비용입니다. 상대국이 제안을 거절하면 돌려받습니다."),
-                    style = DossierType.number(12.sp),
-                    color = DossierColors.inkMuted,
-                )
+                "${action.description}\n거절 시 정치 자본 환급"
+            } else {
+                action.description
             }
-            Hint(action.description)
-            if (blocked != null) Text(blocked, style = DossierType.number(12.sp), color = DossierColors.negative)
-        }
-        HorizontalDivider(color = DossierColors.paperLine)
+        PoliticalOrder(action.label, action.cost, politicalCapital, detail, blocked) { onAction(partner.countryId, action) }
     }
 }
 

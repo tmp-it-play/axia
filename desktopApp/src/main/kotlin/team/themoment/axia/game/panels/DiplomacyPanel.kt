@@ -41,7 +41,6 @@ import androidx.compose.ui.unit.sp
 import team.themoment.axia.format.formatPercent
 import team.themoment.axia.game.ConsoleGlyph
 import team.themoment.axia.game.ConsoleSymbol
-import team.themoment.axia.game.NationalMetric
 import team.themoment.axia.simulation.WorldSnapshot
 import team.themoment.axia.simulation.diplomacy.BilateralSnapshot
 import team.themoment.axia.simulation.diplomacy.DiplomaticAction
@@ -51,10 +50,11 @@ import team.themoment.axia.simulation.diplomacy.MembershipDispatch
 import team.themoment.axia.simulation.diplomacy.MembershipOutcome
 import team.themoment.axia.theme.DossierColors
 import team.themoment.axia.theme.DossierType
+import team.themoment.axia.ui.dossier.DossierChoice
+import team.themoment.axia.ui.dossier.DossierDisclosure
 import team.themoment.axia.ui.dossier.PaperTag
 import team.themoment.axia.ui.dossier.SectionTitle
 import team.themoment.axia.ui.dossier.StatRow
-import team.themoment.axia.ui.dossier.metricTooltip
 import kotlin.math.roundToInt
 
 internal enum class DiplomacySection(
@@ -70,7 +70,7 @@ private enum class PartnerFilter(
 ) {
     ALL("전체"),
     NOTABLE("주요 상대"),
-    TREATIES("조약"),
+    TREATIES("조약 체결국"),
     CONFLICT("제재·교전"),
     ;
 
@@ -107,7 +107,7 @@ internal fun DiplomacyPanel(
                 val current = selected ?: diplomacy.partners.firstOrNull { it.countryId == primary } ?: diplomacy.partners.firstOrNull()
                 PanelColumns(
                     leftWeight = 0.91f,
-                    left = { DiplomaticOverview(world, politicalCapital, countryName, current?.countryId, onSelectCountry) },
+                    left = { DiplomaticOverview(world, countryName, current?.countryId, onSelectCountry) },
                     right = {
                         if (current != null) {
                             DiplomaticPartner(current, countryName(current.countryId), politicalCapital, diplomacy.lastDispatch, onAction)
@@ -190,7 +190,7 @@ private fun CountryBrowser(
                 )
                 FlowRow(Modifier.padding(vertical = 6.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                     PartnerFilter.entries.forEach { choice ->
-                        PaperTag(choice.label, selected = filter == choice, onClick = {
+                        DossierChoice(choice.label, selected = filter == choice, onClick = {
                             filter = choice
                             onSelect(null)
                         })
@@ -237,7 +237,6 @@ private fun CountryBrowser(
 @Composable
 private fun DiplomaticOverview(
     world: WorldSnapshot,
-    politicalCapital: Double,
     countryName: (String) -> String,
     selectedId: String?,
     onSelectCountry: (String) -> Unit,
@@ -250,13 +249,6 @@ private fun DiplomaticOverview(
     ) {
         ConsoleGlyph(ConsoleSymbol.GLOBE, Modifier.size(25.dp), DossierColors.paper)
         Text(countryName(diplomacy.playerId), style = DossierType.title(18.sp), modifier = Modifier.weight(1f), color = DossierColors.paper)
-        val capital = "${politicalCapital.toInt()} / 100"
-        Text(
-            "정치 자본 $capital",
-            modifier = Modifier.metricTooltip("정치 자본", NationalMetric.POLITICAL_CAPITAL.description),
-            style = DossierType.number(13.sp),
-            color = DossierColors.paper,
-        )
     }
     SectionTitle("대외 관계")
     StatRow("동맹국 · 무역협정국", "${diplomacy.partners.count { it.allied }}개국 · ${diplomacy.partners.count { it.tradeAgreement }}개국")
@@ -367,7 +359,7 @@ private fun MembershipRegister(
             },
             right = {
                 LedgerHeading("미가입 기구 · ${candidates.size}곳")
-                if (candidates.isEmpty()) Hint("모든 기구에 가입했습니다.") else Hint("가입하려면 군사동맹은 만장일치, 그 밖의 기구는 회원국 3분의 2 이상의 찬성이 필요합니다.")
+                if (candidates.isEmpty()) Hint("모든 기구에 가입했습니다.")
                 candidates.forEach { MembershipRow(it, onMembership) }
             },
         )
@@ -380,6 +372,7 @@ private fun MembershipRow(
     onMembership: (String, Boolean) -> Unit,
 ) {
     val org = decision.organization
+    var expanded by remember(org.id, decision.member) { mutableStateOf(false) }
     Row(
         Modifier.fillMaxWidth().padding(vertical = 8.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -387,13 +380,25 @@ private fun MembershipRow(
     ) {
         Column(Modifier.weight(1f)) {
             Text(org.name, style = DossierType.title(15.sp), color = DossierColors.ink)
-            Hint("${org.kind.label} · 회원국 ${org.members.size}개국")
-            if (!decision.member) Hint(if (decision.atWarWithMember) "회원국과 교전 중" else "예상 찬성 ${decision.votes} · 필요 ${decision.required}")
+            val status =
+                when {
+                    decision.member -> "회원국 ${org.members.size}개국"
+                    decision.atWarWithMember -> "회원국과 교전 중"
+                    else -> "찬성 ${decision.votes} / ${decision.required}표 필요"
+                }
+            Hint("${org.kind.label} · $status")
         }
+        DossierDisclosure(if (decision.member) "탈퇴" else "가입", expanded) { expanded = !expanded }
+    }
+    if (expanded) {
+        if (!decision.member) StatRow("회원국", "${org.members.size}개국")
         PaperTag(
-            if (decision.member) "탈퇴" else "가입 신청",
+            if (decision.member) "${org.name} 탈퇴" else "가입 신청",
             enabled = decision.member || decision.canJoin,
-            onClick = { onMembership(org.id, !decision.member) },
+            onClick = {
+                expanded = false
+                onMembership(org.id, !decision.member)
+            },
         )
     }
     HorizontalDivider(color = DossierColors.paperLine)

@@ -2,8 +2,6 @@ package team.themoment.axia.game.panels
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -29,10 +27,8 @@ import team.themoment.axia.simulation.society.OrganizationOrigin
 import team.themoment.axia.simulation.society.OrganizationSnapshot
 import team.themoment.axia.theme.DossierColors
 import team.themoment.axia.theme.DossierType
-import team.themoment.axia.ui.dossier.PaperTag
 import team.themoment.axia.ui.dossier.SectionTitle
 import team.themoment.axia.ui.dossier.StatRow
-import team.themoment.axia.ui.dossier.metricTooltip
 import kotlin.math.roundToInt
 
 internal enum class OrganizationsTab(
@@ -124,7 +120,6 @@ private fun SocietyConditions(society: CivilSocietySnapshot) {
     }
 }
 
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun OrganizationDetail(
     org: OrganizationSnapshot,
@@ -148,31 +143,55 @@ private fun OrganizationDetail(
     }
     if (org.subsidized) StatRow("보조금", "지원 중")
     SectionTitle("정부 행동")
-    StatRow("보유 정치 자본", "${capital.toInt()} / 100")
-    FlowRow(
-        modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
-        horizontalArrangement = Arrangement.spacedBy(6.dp),
-        verticalArrangement = Arrangement.spacedBy(5.dp),
-    ) {
-        GovernmentAction.entries.forEach { action ->
-            val label =
-                when {
-                    action == GovernmentAction.SUBSIDY && org.subsidized -> "보조금 중단"
-                    action.cost > 0.0 -> "${action.label} · ${action.cost.toInt()}"
-                    else -> action.label
+    GovernmentAction.entries.forEach { action ->
+        val label = if (action == GovernmentAction.SUBSIDY && org.subsidized) "보조금 중단" else action.label
+        val blocked =
+            if (action in org.availableActions || capital < action.cost) {
+                null
+            } else {
+                when (action) {
+                    GovernmentAction.DIALOGUE -> "다음 대화 가능일 · ${shortDate(org.dialogueReadyOn)}"
+                    GovernmentAction.PROMISE -> if (org.promise != null) "이행 중인 약속이 있습니다." else "이 조직의 정책 요구가 없습니다."
+                    GovernmentAction.SUBSIDY, GovernmentAction.INVESTIGATE -> "국가기관에는 적용할 수 없습니다."
+                    GovernmentAction.BAN -> if (org.kind.state) "국가기관은 해산할 수 없습니다." else "현 체제에서는 해산을 명령할 수 없습니다."
+                    GovernmentAction.CO_OPT -> "권위주의 체제에서만 포섭할 수 있습니다."
+                    GovernmentAction.CRITICIZE -> null
                 }
-            val modifier =
-                if (action.cost > 0.0) {
-                    val detail = if (capital < action.cost) "이 행동에 필요한 정치 자본이 부족합니다." else "이 행동을 실행하면 정치 자본을 씁니다."
-                    Modifier.metricTooltip(action.label, detail)
-                } else {
-                    Modifier
+            }
+        val detail =
+            when (action) {
+                GovernmentAction.DIALOGUE -> {
+                    "관계 개선 · 과격성 감소"
                 }
-            PaperTag(label, modifier, enabled = action in org.availableActions, onClick = { onAct(org.id, action) })
-        }
-    }
-    if (GovernmentAction.DIALOGUE !in org.availableActions && capital >= GovernmentAction.DIALOGUE.cost) {
-        StatRow("다음 대화 가능일", shortDate(org.dialogueReadyOn))
+
+                GovernmentAction.PROMISE -> {
+                    org.kind.promise
+                        ?.let { (item, direction) ->
+                            "${item.label} 수준을 ${if (direction > 0) "낮추지" else "높이지"} 않겠다고 약속합니다."
+                        }.orEmpty()
+                }
+
+                GovernmentAction.SUBSIDY -> {
+                    if (org.subsidized) "이 조직에 지급하던 보조금을 끊습니다." else "이 조직에 보조금을 지급합니다."
+                }
+
+                GovernmentAction.CRITICIZE -> {
+                    "조직과 정부의 관계가 악화됩니다."
+                }
+
+                GovernmentAction.INVESTIGATE -> {
+                    "조직력 감소 · 과격성 증가"
+                }
+
+                GovernmentAction.BAN -> {
+                    "조직이 해산되고 시민 자유를 중시하는 집단의 지지가 떨어집니다."
+                }
+
+                GovernmentAction.CO_OPT -> {
+                    "지도부와 정부의 관계가 개선됩니다."
+                }
+            }
+        PoliticalOrder(label, action.cost, capital, detail, blocked) { onAct(org.id, action) }
     }
     RenameControl(org.id, org.name) { onRename(org.id, it) }
     if (org.recent.isNotEmpty()) {

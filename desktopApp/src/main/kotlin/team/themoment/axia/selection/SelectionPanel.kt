@@ -25,6 +25,7 @@ import team.themoment.axia.simulation.world.CountryKind
 import team.themoment.axia.simulation.world.World
 import team.themoment.axia.theme.DossierColors
 import team.themoment.axia.theme.DossierType
+import team.themoment.axia.ui.dossier.DossierChoice
 import team.themoment.axia.ui.dossier.DossierIndex
 import team.themoment.axia.ui.dossier.DossierPanel
 import team.themoment.axia.ui.dossier.PaperTag
@@ -105,7 +106,7 @@ fun SelectionPanel(
                     SectionTitle("지역 사업")
                     StatRow("사업 예산 · 전국 GDP 대비", formatPercent(r.programSpending))
                     RegionalProgram.entries.forEach { program ->
-                        PaperTag(program.label, selected = r.program == program, onClick = { onRegionalProgram(r.regionId, program) })
+                        DossierChoice(program.label, selected = r.program == program, onClick = { onRegionalProgram(r.regionId, program) })
                     }
                 }
                 if (country.kind == CountryKind.STATE && id != playerId) {

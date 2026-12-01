@@ -33,6 +33,8 @@ import team.themoment.axia.simulation.military.MilitarySnapshot
 import team.themoment.axia.simulation.military.WarRecoverySnapshot
 import team.themoment.axia.theme.DossierColors
 import team.themoment.axia.theme.DossierType
+import team.themoment.axia.ui.dossier.DossierChoice
+import team.themoment.axia.ui.dossier.DossierDisclosure
 import team.themoment.axia.ui.dossier.PaperTag
 import team.themoment.axia.ui.dossier.SectionTitle
 import team.themoment.axia.ui.dossier.StatRow
@@ -80,7 +82,7 @@ private fun WorldConflicts(
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) { active.forEach { WarCard(it, countryName, null) } }
             if (ended.isNotEmpty()) {
                 var showEnded by remember { mutableStateOf(false) }
-                PaperTag(if (showEnded) "휴전 기록 접기" else "휴전 기록 ${ended.size}건", onClick = { showEnded = !showEnded })
+                DossierDisclosure("휴전 기록 ${ended.size}건", showEnded) { showEnded = !showEnded }
                 if (showEnded) {
                     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) { ended.forEach { WarCard(it, countryName, null) } }
                 }
@@ -136,7 +138,7 @@ private fun RecoveryRoutes(
     (if (allRoutes) routes else routes.take(5)).forEach { route ->
         StatRow("${countryName(route.origin)} → ${countryName(route.host)}", formatPopulation(route.people))
     }
-    if (routes.size > 5) PaperTag(if (allRoutes) "경로 접기" else "전체 피란 경로", onClick = { allRoutes = !allRoutes })
+    if (routes.size > 5) DossierDisclosure("전체 피란 경로", allRoutes) { allRoutes = !allRoutes }
     recovery.returned.forEach { (id, count) -> StatRow("${countryName(id)} 귀환", formatPopulation(count)) }
     recovery.reconstructionShares.forEach { (id, share) -> StatRow("${countryName(id)} 재건 지출", "연율 GDP의 ${formatPercent(share)}") }
 }
@@ -167,8 +169,8 @@ private fun WorldBulletins(
             LedgerHeading("사건 기록")
             var playerOnly by remember { mutableStateOf(false) }
             Row(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
-                PaperTag("전체", selected = !playerOnly, onClick = { playerOnly = false })
-                PaperTag("우리나라", selected = playerOnly, onClick = { playerOnly = true })
+                DossierChoice("전체", selected = !playerOnly, onClick = { playerOnly = false })
+                DossierChoice("우리나라", selected = playerOnly, onClick = { playerOnly = true })
             }
             val events = world.events.filter { !playerOnly || it.countryId == world.diplomacy.playerId }
             if (events.isEmpty()) Hint("기록된 사건이 없습니다.")

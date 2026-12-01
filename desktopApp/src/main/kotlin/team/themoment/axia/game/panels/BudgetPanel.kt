@@ -28,8 +28,8 @@ import team.themoment.axia.simulation.nation.BudgetSnapshot
 import team.themoment.axia.simulation.politics.PoliticsSnapshot
 import team.themoment.axia.theme.DossierColors
 import team.themoment.axia.theme.DossierType
+import team.themoment.axia.ui.dossier.DossierChoice
 import team.themoment.axia.ui.dossier.DossierLinkRow
-import team.themoment.axia.ui.dossier.PaperTag
 import team.themoment.axia.ui.dossier.SectionTitle
 import team.themoment.axia.ui.dossier.StatRow
 import team.themoment.axia.ui.dossier.metricTooltip
@@ -241,11 +241,11 @@ internal fun CreditorTermsForm(
     debt.creditors.forEach { line ->
         StatRow(line.creditor.label, "대상 원금 GDP의 ${formatPercent(line.eligible)}")
         FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-            PaperTag("기본안", selected = line.proposal == null, onClick = { onChange(line.creditor, null) })
+            DossierChoice("기본안", selected = line.proposal == null, onClick = { onChange(line.creditor, null) })
             DebtPlan.entries.forEach { terms ->
                 val cut = line.creditor.haircut(terms)
                 val label = if (cut > 0.0) "${formatPercent(cut)} 감면" else "원금 보전"
-                PaperTag(
+                DossierChoice(
                     "$label · ${line.creditor.months(terms)}개월",
                     selected = line.proposal == terms,
                     onClick = { onChange(line.creditor, terms) },

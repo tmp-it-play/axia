@@ -34,6 +34,8 @@ import team.themoment.axia.simulation.text.josa
 import team.themoment.axia.simulation.world.Geography
 import team.themoment.axia.theme.DossierColors
 import team.themoment.axia.theme.DossierType
+import team.themoment.axia.ui.dossier.DossierChoice
+import team.themoment.axia.ui.dossier.DossierDisclosure
 import team.themoment.axia.ui.dossier.DossierLinkRow
 import team.themoment.axia.ui.dossier.PaperTag
 import team.themoment.axia.ui.dossier.SectionTitle
@@ -81,14 +83,14 @@ internal fun MilitaryPanel(
                     SectionTitle("동원 태세")
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                         Mobilization.entries.forEach { level ->
-                            PaperTag(
-                                "${level.label} · 준비태세 ${(level.readiness * 100).roundToInt()}%",
+                            DossierChoice(
+                                level.label,
+                                detail = "목표 준비태세 ${formatPercent(level.readiness)} · 추가 지출 GDP의 ${formatPercent(level.cost)}",
                                 selected = level == military.mobilization,
                                 onClick = { onMobilize(level) },
                             )
                         }
                     }
-                    Hint("동원 태세를 올리면 준비태세가 서서히 오르고, GDP 대비 추가 지출(부분 0.5%, 총동원 2%)이 듭니다.")
                     if (military.aid.isNotEmpty()) {
                         SectionTitle("군사 지원")
                         military.aid.forEach { (id, until) -> StatRow(countryName(id), "${shortDate(until)} 만료") }
@@ -129,8 +131,9 @@ internal fun MilitaryPanel(
                     StatRow("이번 달 재건 지출 (연율)", "GDP의 ${formatPercent(rebuilding.reconstructionShares[playerId] ?: 0.0)}")
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                         ReconstructionEffort.entries.forEach { effort ->
-                            PaperTag(
-                                "${effort.label} · ${formatPercent(effort.annualShare)}",
+                            DossierChoice(
+                                effort.label,
+                                detail = "연간 복구 예산 GDP의 ${formatPercent(effort.annualShare)}",
                                 selected = effort == military.reconstructionEffort,
                                 onClick = { onReconstruction(effort) },
                             )
@@ -164,7 +167,6 @@ internal fun MilitaryPanel(
                     if (target != null) {
                         val (id, actions) = target
                         LedgerHeading(countryName(id))
-                        StatRow("정치 자본", "${politicalCapital.toInt()} / 100")
                         key(id) {
                             CountryActions(
                                 military,
@@ -198,29 +200,23 @@ private fun CountryActions(
     onTradeRoute: (String, String, Boolean) -> Unit,
     onRegionTreaty: (String, String) -> Unit,
 ) {
-    FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        actions.forEach { action ->
-            val holder =
-                when (action) {
-                    MilitaryAction.OFFER_TERRITORY -> playerId
-                    MilitaryAction.REQUEST_TERRITORY -> id
-                    else -> null
-                }
-            val area =
-                holder?.let {
-                    military.disputes
-                        .firstOrNull { dispute ->
-                            dispute.controller == it && dispute.treatyRegions.isNotEmpty() && playerId in dispute.claimants &&
-                                id in dispute.claimants
-                        }?.name
-                }
-            val actionLabel = if (area != null) "$area · ${action.label}" else action.label
-            PaperTag(
-                "$actionLabel · ${action.cost.roundToInt()}",
-                enabled = politicalCapital >= action.cost,
-                onClick = { onAction(id, action) },
-            )
-        }
+    actions.forEach { action ->
+        val holder =
+            when (action) {
+                MilitaryAction.OFFER_TERRITORY -> playerId
+                MilitaryAction.REQUEST_TERRITORY -> id
+                else -> null
+            }
+        val area =
+            holder?.let {
+                military.disputes
+                    .firstOrNull { dispute ->
+                        dispute.controller == it && dispute.treatyRegions.isNotEmpty() && playerId in dispute.claimants &&
+                            id in dispute.claimants
+                    }?.name
+            }
+        val actionLabel = if (area != null) "$area · ${action.label}" else action.label
+        PoliticalOrder(actionLabel, action.cost, politicalCapital, action.description) { onAction(id, action) }
     }
     if (MilitaryAction.BLOCKADE in actions || MilitaryAction.END_BLOCKADE in actions) {
         TradeRouteForm(
@@ -255,20 +251,20 @@ private fun RegionTreatyForm(
 ) {
     if (ours.isEmpty() && theirs.isEmpty()) return
     var opened by remember(target) { mutableStateOf(false) }
-    PaperTag(if (opened) "지역 협상 접기" else "행정구역 이관 협상", onClick = { opened = !opened })
+    DossierDisclosure("행정구역 이관 협상", opened) { opened = !opened }
     if (!opened) return
     var offer by remember(target) { mutableStateOf(ours.isNotEmpty()) }
     val choices = if (offer) ours else theirs
     var selected by remember(target, offer) { mutableStateOf<TreatyRegion?>(null) }
     var page by remember(target, offer) { mutableStateOf(0) }
     FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-        PaperTag("우리 지역 양도", selected = offer, enabled = ours.isNotEmpty(), onClick = { offer = true })
-        PaperTag("상대 지역 요구", selected = !offer, enabled = theirs.isNotEmpty(), onClick = { offer = false })
+        DossierChoice("우리 지역 양도", selected = offer, enabled = ours.isNotEmpty(), onClick = { offer = true })
+        DossierChoice("상대 지역 요구", selected = !offer, enabled = theirs.isNotEmpty(), onClick = { offer = false })
     }
     val start = page.coerceAtMost((choices.size - 1).coerceAtLeast(0) / REGIONS_PER_PAGE) * REGIONS_PER_PAGE
     FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
         choices.drop(start).take(REGIONS_PER_PAGE).forEach { region ->
-            PaperTag(region.name, selected = region == selected, onClick = { selected = region })
+            DossierChoice(region.name, selected = region == selected, onClick = { selected = region })
         }
     }
     if (choices.size > REGIONS_PER_PAGE) {
@@ -279,7 +275,7 @@ private fun RegionTreatyForm(
     }
     selected?.takeIf { it in choices }?.let { region ->
         val cost = if (offer) MilitaryAction.OFFER_TERRITORY.cost else MilitaryAction.REQUEST_TERRITORY.cost
-        PaperTag("${region.name} 이관 제안 · ${cost.roundToInt()}", enabled = capital >= cost, onClick = { onSubmit(target, region.id) })
+        PoliticalOrder("${region.name} 이관 제안", cost, capital) { onSubmit(target, region.id) }
     }
 }
 
@@ -364,7 +360,7 @@ private fun TradeRouteForm(
     onChange: (String, String, Boolean) -> Unit,
 ) {
     var open by remember(target) { mutableStateOf(false) }
-    PaperTag(if (open) "교역로 접기" else "상대국의 개별 해상 교역로", onClick = { open = !open })
+    DossierDisclosure("상대국의 개별 해상 교역로", open) { open = !open }
     if (!open) return
     val partners =
         remember(target, countries, countryName) {
@@ -373,16 +369,10 @@ private fun TradeRouteForm(
         }
     var page by remember(target) { mutableStateOf(0) }
     Hint("거래 상대를 선택하면 해당 두 나라 사이의 원유·곡물 선적과 교역 결제를 양방향 중단하거나 재개합니다.")
-    FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-        partners.drop(page * REGIONS_PER_PAGE).take(REGIONS_PER_PAGE).forEach { partner ->
-            val closed = MaritimeRestriction(player, target, partner) in orders
-            PaperTag(
-                countryName(partner) + if (closed) " · 재개" else " · 차단 ${MaritimeRestriction.ROUTE_COST.toInt()}",
-                selected = closed,
-                enabled = closed || capital >= MaritimeRestriction.ROUTE_COST,
-                onClick = { onChange(target, partner, !closed) },
-            )
-        }
+    partners.drop(page * REGIONS_PER_PAGE).take(REGIONS_PER_PAGE).forEach { partner ->
+        val closed = MaritimeRestriction(player, target, partner) in orders
+        val label = countryName(partner) + if (closed) " 교역 재개" else " 교역 차단"
+        PoliticalOrder(label, if (closed) 0.0 else MaritimeRestriction.ROUTE_COST, capital) { onChange(target, partner, !closed) }
     }
     Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
         PaperTag("이전", enabled = page > 0, onClick = { page-- })
