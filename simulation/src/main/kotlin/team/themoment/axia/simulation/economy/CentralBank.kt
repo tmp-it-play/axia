@@ -32,6 +32,8 @@ data class MonetaryPolicy(
     val framework: MonetaryFramework,
     val independent: Boolean,
     val credibility: Double,
+    val appointmentCredibilityLoss: Double,
+    val pressureCredibilityLoss: Double,
     val policyRate: Double,
     val initialRate: Double,
     val initialRateSourceNote: String,
@@ -343,14 +345,20 @@ internal class CentralBank(
     val adjustableIndependence: Boolean
         get() = framework.adjustableIndependence
 
+    val appointmentCredibilityLoss: Double
+        get() = if (independent && leadership.earlyReplacement) minOf(credibility, 0.08) else 0.0
+
+    val pressureCredibilityLoss: Double
+        get() = minOf(credibility, if (independent) 0.035 else 0.015)
+
     fun appoint(choice: GovernorMandate) {
-        if (independent && leadership.earlyReplacement) credibility = (credibility - 0.08).coerceAtLeast(0.0)
+        credibility -= appointmentCredibilityLoss
         leadership.appoint(choice)
     }
 
     fun pressure(direction: BankPressure) {
         leadership.request(direction)
-        credibility = (credibility - if (independent) 0.035 else 0.015).coerceAtLeast(0.0)
+        credibility -= pressureCredibilityLoss
     }
 
     fun decideRate(
@@ -624,6 +632,8 @@ internal class MonetarySystem(
             framework = bank.framework,
             independent = bank.independent,
             credibility = bank.credibility,
+            appointmentCredibilityLoss = bank.appointmentCredibilityLoss,
+            pressureCredibilityLoss = bank.pressureCredibilityLoss,
             policyRate = setter.rate,
             initialRate = bank.initialRate,
             initialRateSourceNote = bank.initialRateSourceNote,
