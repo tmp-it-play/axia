@@ -1,14 +1,17 @@
 package team.themoment.axia.theme
 
+import androidx.compose.foundation.LocalIndication
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Typography
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalSoundEffect
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
@@ -19,6 +22,8 @@ import team.themoment.axia.resources.Res
 import team.themoment.axia.resources.axia_ribbon_bold
 import team.themoment.axia.resources.axia_ribbon_regular
 import team.themoment.axia.resources.pretendard_variable
+import team.themoment.axia.ui.feedback.KeyClickSound
+import team.themoment.axia.ui.feedback.KeyPress
 
 /** 서류철 UI의 색. 책상 위에 놓인 마닐라 폴더와 종이, 잉크, 도장. */
 object DossierColors {
@@ -97,10 +102,18 @@ private val dossierColorScheme =
 
 @Composable
 fun AxiaTheme(content: @Composable () -> Unit) {
+    val clicks = remember { KeyClickSound() }
+    LaunchedEffect(clicks) { clicks.run() }
     val pretendard = rememberPretendard()
     val typography = remember(pretendard) { Typography().withFontFamily(pretendard) }
     MaterialTheme(colorScheme = dossierColorScheme, typography = typography) {
-        CompositionLocalProvider(LocalDossierFont provides pretendard, LocalMapFont provides pretendard, content = content)
+        CompositionLocalProvider(
+            LocalSoundEffect provides clicks,
+            LocalIndication provides KeyPress,
+            LocalDossierFont provides pretendard,
+            LocalMapFont provides pretendard,
+            content = content,
+        )
     }
 }
 
@@ -111,7 +124,7 @@ internal fun CampaignTypography(content: @Composable () -> Unit) {
     val typewriter = remember(regular, bold) { FontFamily(regular, bold) }
     val typography = remember(typewriter) { Typography().withFontFamily(typewriter) }
     MaterialTheme(typography = typography) {
-        CompositionLocalProvider(LocalDossierFont provides typewriter, content = content)
+        CompositionLocalProvider(LocalIndication provides KeyPress, LocalDossierFont provides typewriter, content = content)
     }
 }
 

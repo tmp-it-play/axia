@@ -5,7 +5,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -25,6 +24,7 @@ import team.themoment.axia.simulation.world.Country
 import team.themoment.axia.simulation.world.World
 import team.themoment.axia.theme.CampaignTypography
 import team.themoment.axia.ui.dossier.MetricTooltipHost
+import team.themoment.axia.ui.feedback.DialogAction
 import team.themoment.axia.update.AppUpdater
 import team.themoment.axia.update.UpdateNotice
 
@@ -79,10 +79,10 @@ internal fun AxiaApp(
                 AlertDialog(
                     onDismissRequest = campaigns::dismissMessage,
                     text = { Text(message) },
-                    confirmButton = { TextButton(onClick = campaigns::dismissMessage) { Text("확인") } },
+                    confirmButton = { DialogAction("확인", onClick = campaigns::dismissMessage) },
                     dismissButton = {
                         if (campaigns.exitSaveFailed) {
-                            TextButton(onClick = onExit) { Text("저장하지 않고 종료") }
+                            DialogAction("저장하지 않고 종료", onClick = onExit)
                         }
                     },
                 )

@@ -37,6 +37,7 @@ import team.themoment.axia.map.MapProjection
 import team.themoment.axia.map.WorldMapModel
 import team.themoment.axia.theme.DossierColors
 import team.themoment.axia.theme.DossierType
+import team.themoment.axia.ui.feedback.KeyPress
 
 private val Ocean = Color(0xFF182F32)
 private val Shadow = Color(0xFF10191D)
@@ -92,7 +93,13 @@ private fun LobbyItem(
                 .fillMaxWidth()
                 .heightIn(min = 52.dp)
                 .pointerHoverIcon(if (enabled) PointerIcon.Hand else PointerIcon.Default)
-                .clickable(interactionSource = interactions, indication = null, enabled = enabled, role = Role.Button, onClick = onClick),
+                .clickable(
+                    interactionSource = interactions,
+                    indication = KeyPress,
+                    enabled = enabled,
+                    role = Role.Button,
+                    onClick = onClick,
+                ),
         contentAlignment = Alignment.CenterEnd,
     ) {
         if (highlighted) {

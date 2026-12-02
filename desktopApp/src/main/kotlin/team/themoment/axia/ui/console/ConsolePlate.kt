@@ -25,6 +25,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import team.themoment.axia.ui.feedback.KeyPress
 
 internal val ConsoleText = Color(0xFFF0EBD9)
 internal val ConsoleMuted = Color(0xFFB8BCAC)
@@ -91,7 +92,7 @@ internal fun ConsoleKey(
                     enabled = enabled,
                     role = Role.Button,
                     interactionSource = interactions,
-                    indication = null,
+                    indication = KeyPress,
                     onClick = onClick,
                 ),
         contentAlignment = Alignment.Center,

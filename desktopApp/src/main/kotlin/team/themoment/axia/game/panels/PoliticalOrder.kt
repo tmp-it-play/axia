@@ -36,6 +36,7 @@ import team.themoment.axia.game.NationalMetric
 import team.themoment.axia.theme.DossierColors
 import team.themoment.axia.theme.DossierType
 import team.themoment.axia.ui.dossier.controlTooltip
+import team.themoment.axia.ui.feedback.KeyPress
 import kotlin.math.ceil
 
 /** 명령 오른쪽에 상단 계기판과 같은 정치 자본 기호를 인쇄한다. */
@@ -70,7 +71,7 @@ internal fun PoliticalOrder(
             .then(if (tip.isNotEmpty()) Modifier.controlTooltip(label, tip) else Modifier)
             .then(if (enabled) Modifier.pointerHoverIcon(PointerIcon.Hand) else Modifier)
             .then(if (!enabled) Modifier.hoverable(interaction) else Modifier)
-            .clickable(interactionSource = interaction, indication = null, enabled = enabled, role = Role.Button, onClick = onClick)
+            .clickable(interactionSource = interaction, indication = KeyPress, enabled = enabled, role = Role.Button, onClick = onClick)
             .then(if (!enabled) Modifier.focusable(interactionSource = interaction) else Modifier)
             .semantics { if (tip.isNotEmpty()) stateDescription = tip }
             .heightIn(min = 30.dp)

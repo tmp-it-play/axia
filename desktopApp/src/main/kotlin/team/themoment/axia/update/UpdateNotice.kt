@@ -9,16 +9,15 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import team.themoment.axia.ui.feedback.DialogAction
 import kotlin.math.roundToInt
 
 @Composable
@@ -106,7 +105,7 @@ private fun NoticeActions(
         modifier = Modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End),
     ) {
-        TextButton(onClick = onDismiss) { Text(dismissLabel) }
-        Button(onClick = onConfirm) { Text(confirmLabel) }
+        DialogAction(dismissLabel, onClick = onDismiss)
+        DialogAction(confirmLabel, primary = true, onClick = onConfirm)
     }
 }
